@@ -1,75 +1,913 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>嘻嘻 Hair Salon｜評論小幫手</title>
-<style>*{box-sizing:border-box}body{margin:0;background:#f7f2ea;color:#292521;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif}main{max-width:560px;margin:auto;padding:32px 18px}.brand{text-align:center;margin-bottom:24px}.brand h1{margin:6px;font-size:25px}.brand p,.small{color:#766f68}.card{background:#fffdf9;border:1px solid #ddd3c7;border-radius:22px;padding:20px;margin:14px 0}h2{font-size:17px;margin:0 0 13px}.options{display:flex;flex-wrap:wrap;gap:9px}.chip{border:1px solid #ddd3c7;background:#fff;border-radius:999px;padding:10px 14px}.chip.active{background:#292521;color:#fff}.primary,.secondary{width:100%;border:0;border-radius:15px;padding:15px;margin-top:10px;font-weight:700}.primary{background:#292521;color:#fff}.secondary{background:#eee7de}textarea{width:100%;min-height:190px;border:1px solid #ddd3c7;border-radius:15px;padding:14px;font:inherit;line-height:1.7}.small{text-align:center;font-size:12px;line-height:1.6;margin-top:16px}.status{text-align:center;font-size:13px;min-height:20px;margin-top:7px;color:#4f6a51}</style></head><body><main>
-<div class="brand"><div style="font-size:34px">☾ ✦</div><h1>嘻嘻 Hair Salon</h1><p>謝謝你今天來找我們 ♡ 幫你快速整理真實感受</p></div>
-<div class="card"><h2>今天是哪位設計師幫你服務呢？</h2><div class="options" id="designers"></div></div>
-<div class="card"><h2>今天做了什麼？</h2><div class="options" id="services"></div></div>
-<div class="card"><h2>今天最有感的是？（可複選）</h2><div class="options" id="feelings"></div></div>
-<button class="primary" id="generate">✨ 幫我整理評論</button>
-<div class="card"><h2>你的評論草稿</h2><textarea id="output" placeholder="選好上面的項目後，點「幫我整理評論」"></textarea><button class="primary" id="copy">📋 複製評論</button><button class="secondary" id="google">前往 Google 留下評論</button><div class="status" id="status"></div></div>
-<div class="small">內容只是協助整理你的真實體驗，你可以自由修改。星等與是否發布都由你自己決定。</div>
-</main><script>
-const MAPS_URL="https://www.google.com/maps/place/C.C+%E5%98%BB%E5%98%BB+Hair+Salon/@24.6843762,120.881862,17z/data=!4m18!1m9!3m8!1s0x3469b3adc882f317:0x367d903c5523e2ce!2zQy5DIOWYu-WYuyBIYWlyIFNhbG9u!8m2!3d24.6843762!4d120.881862!9m1!1b1!16s%2Fg%2F11tft7wllw!3m7!1s0x3469b3adc882f317:0x367d903c5523e2ce!8m2!3d24.6843762!4d120.881862!9m1!1b1!16s%2Fg%2F11tft7wllw!18m1!1e1?entry=ttu&g_ep=EgoyMDI2MDgyNi4wIKXMDSoASAFQAw%3D%3D";
-const designers=["Tim","Raina","小M"],services=["剪髮","染髮","漂髮","燙髮","縮毛矯正","護髮"],feelings=["溝通仔細","效果自然","顏色喜歡","很好整理","服務親切","環境舒服","很有耐心","整體很滿意"];
-let D="",S="",F=[];
-function chips(id,arr,type){let e=document.getElementById(id);arr.forEach(x=>{let b=document.createElement("button");b.className="chip";b.textContent=x;b.onclick=()=>{if(type==="f"){b.classList.toggle("active");F=b.classList.contains("active")?[...F,x]:F.filter(v=>v!==x)}else{[...e.children].forEach(v=>v.classList.remove("active"));b.classList.add("active");if(type==="d")D=x;else S=x}};e.appendChild(b)})}
-chips("designers",designers,"d");chips("services",services,"s");chips("feelings",feelings,"f");
-const starts=[
-(d,s)=>`今天來嘻嘻找${d}做${s}，`,
-(d,s)=>`這次預約${d}幫我做${s}，`,
-(d,s)=>`第一次來嘻嘻，是${d}幫我做${s}，`,
-(d,s)=>`這次來整理頭髮，找${d}做了${s}，`,
-(d,s)=>`朋友推薦來找${d}，這次做了${s}，`,
-(d,s)=>`想整理頭髮一陣子了，今天來找${d}做${s}，`,
-(d,s)=>`最近想換個感覺，這次給${d}做${s}，`,
-(d,s)=>`今天是${d}幫我處理${s}，`,
-(d,s)=>`之前就有注意到嘻嘻，這次終於來找${d}做${s}，`,
-(d,s)=>`今天來換個新造型，預約了${d}做${s}，`,
-(d,s)=>`這次把頭髮交給${d}處理，做的是${s}，`,
-(d,s)=>`很久沒好好整理頭髮了，今天找${d}做${s}，`,
-(d,s)=>`看到作品後決定來找${d}，今天做${s}，`,
-(d,s)=>`今天來嘻嘻整理一下，${d}幫我做了${s}，`,
-(d,s)=>`這次想讓自己換個感覺，所以找${d}做${s}，`,
-(d,s)=>`今天第一次給${d}服務，選擇做${s}，`,
-(d,s)=>`原本只是想整理一下頭髮，這次預約${d}做${s}，`,
-(d,s)=>`一直想換個適合自己的造型，今天來找${d}做${s}，`,
-(d,s)=>`今天特地來嘻嘻整理頭髮，是${d}幫我做${s}，`,
-(d,s)=>`這次想把頭髮好好整理一下，就預約${d}做${s}，`,
-(d,s)=>`看了嘻嘻的作品一陣子，今天終於來找${d}做${s}，`,
-(d,s)=>`今天來找${d}整理頭髮，這次選的是${s}，`,
-(d,s)=>`想讓整體造型有點變化，所以這次找${d}做${s}，`,
-(d,s)=>`這次來嘻嘻是${d}幫我服務，做了${s}，`,
-(d,s)=>`今天把頭髮放心交給${d}，這次做的是${s}，`,
-(d,s)=>`最近覺得頭髮該整理了，所以來找${d}做${s}，`,
-(d,s)=>`第一次嘗試找${d}整理頭髮，今天做了${s}，`,
-(d,s)=>`這次想做點不一樣的改變，就來找${d}做${s}，`,
-(d,s)=>`今天來嘻嘻放鬆一下，也順便找${d}做了${s}，`,
-(d,s)=>`原本對這次${s}有一些自己的想法，今天交給${d}幫我完成，`
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fcf8f1">
+<meta name="referrer" content="no-referrer">
+<title>嘻嘻｜評論小幫手</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #402f27;
+  --sub: #79695e;
+  --clay: #995331;
+  --light: #fcf8f1;
+  --border: #e6dcd0;
+  --select: #f9e9db;
+  --olive: #485b4d;
+  --paper: #fffefa;
+  font: 100%/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--light); color: var(--ink); }
+h1,h2,h3,p { margin: 0; }
+h1,.wordmark { font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif; }
+h1 { font-size: clamp(1.65rem,4vw,2.22rem); letter-spacing: .03em; line-height: 1.38; }
+h2 { font-size: 1.15rem; line-height: 1.42; letter-spacing: .015em; font-weight: 650; }
+h3 { font-size: .94rem; font-weight: 550; color: var(--sub); margin: 14px 0 9px; }
+p,small,.muted { color: var(--sub); }
+small,.muted,.text,.notice,summary { font-size: .9rem; }
+button,input,textarea,select,a { font: inherit; color: inherit; }
+button,a,summary { touch-action: manipulation; cursor: pointer; }
+button,a { border: 0; border-radius: 12px; background: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; text-decoration: none; }
+button { padding: 0 10px; transition: background .14s, border-color .14s; }
+button:disabled { opacity: .5; cursor: default; }
+:is(button,input,textarea,a,summary,select):focus-visible { outline: 3px solid #b86a3a; outline-offset: 3px; }
+[hidden] { display: none !important; }
+.icon { width: 1.22em; height: 1.22em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.wrap { width: min(100% - 48px, 1020px); margin: auto; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+header { padding: 16px 0 12px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand .icon { color: var(--clay); width: 29px; height: 29px; stroke-width: 1.5; }
+.wordmark { font-size: 1.62rem; font-weight: 700; line-height: 1.3; letter-spacing: .04em; }
+.label { color: var(--sub); font-size: .91rem; padding-left: 12px; margin-left: 4px; border-left: 1px solid #dacaba; letter-spacing: .07em; }
+.hero { position: relative; display: flex; align-items: center; isolation: isolate; min-height: 177px; overflow: hidden; }
+.hero p { margin-top: 9px; }
+.hero img { position: absolute; z-index: -1; height: 177%; right: 4%; top: -8%; mix-blend-mode: multiply; mask-image: linear-gradient(to right, transparent, black 16%, black 97%, transparent); }
+main { display: grid; grid-template-columns: minmax(0,1.32fr) minmax(0,1fr); align-items: start; gap: 22px; }
+.panel,dialog { border-radius: 23px; background: var(--paper); border: 1px solid var(--border); box-shadow: 0 5px 20px #66472b06; }
+.panel { padding: 0 26px; }
+section { padding: 23px 0; scroll-margin-top: 14px; }
+section + section { border-top: 1px solid var(--border); }
+.title { display: flex; align-items: center; gap: 9px; }
+.title .icon { color: var(--clay); width: 22px; height: 22px; }
+.title small { margin-left: auto; font-weight: 400; }
+.options { display: flex; gap: 9px; flex-wrap: wrap; }
+.title + .options { margin-top: 16px; }
+.chip { font-size: .965rem; padding: 8px 16px; border-radius: 40px; line-height: 1.35; min-height: 42px; border: 1px solid #e1d6c9; background: #fffefa; overflow-wrap: anywhere; max-width: 100%; }
+.chip[aria-pressed="true"] { background: var(--select); color: #864327; border-color: #b77551; box-shadow: 0 0 0 .25px #b77551; }
+.chip[aria-pressed="true"]::before { content: ""; width: 6px; height: 11px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: translateY(-1.5px) rotate(45deg); margin-right: 2px; flex: none; }
+.chip.other { font-size: .9rem; color: var(--sub); border-style: dashed; gap: 3px; padding-inline: 12px; }
+.chip.other .icon { width: 17px; }
+.text { color: var(--clay); padding: 0 3px; }
+.subtle { color: var(--sub); }
+input,textarea,select { background: #fff; padding: 11px 13px; min-width: 0; width: 100%; border: 1px solid #dfd3c5; border-radius: 13px; display: block; }
+textarea { resize: vertical; line-height: 1.75; }
+::placeholder { color: #8c7e72; opacity: 1; }
+.note { display: block; font-weight: 550; margin: 18px 0 8px; }
+#detail { min-height: 99px; }
+#preview { padding: 23px 24px 22px; position: sticky; top: 18px; scroll-margin-top: 16px; }
+.switch { display: flex; background: #f4eee6; padding: 4px; border-radius: 13px; gap: 3px; margin: 15px 0; }
+.switch button { flex: 1; min-height: 39px; border-radius: 10px; padding: 0 3px; font-size: .93rem; color: #746052; }
+.switch button[aria-pressed=true] { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 5px #57351119; }
+#output { min-height: 195px; background: #fffcf7; line-height: 1.8; }
+#count { font-variant-numeric: tabular-nums; }
+.actions { margin: 4px 0 12px; }
+.wide { width: 100%; min-height: 50px; font-weight: 600; padding: 9px 10px; border-radius: 14px; }
+.primary { background: #774731; color: white; }
+.secondary { background: #f4ece3; color: #704933; }
+.outline { border: 1px solid #d8c8b9; background: #fffefa; }
+#google { margin-top: 11px; }
+.gicon { width: 18px; height: 18px; }
+.fine { text-align: center; font-size: .88rem; margin-top: 14px; line-height: 1.65; }
+.notice { color: var(--clay); margin-top: 7px; }
+.notice:empty { display: none; }
+#change { background: #fbf0e5; padding: 3px 10px; border-radius: 9px; gap: 5px; font-size: .9rem; margin-top: 8px; }
+#change button { white-space: nowrap; font-weight: 600; }
+footer { text-align: center; padding: 16px 0 34px; }
+.mobile { display: none; }
+#snack { background: #392d27; color: white; font-size: .95rem; padding: 10px 20px; position: fixed; z-index: 4; bottom: calc(30px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 28px); border-radius: 20px; pointer-events: none; text-align: center; }
+dialog { font-size: 1rem; width: min(92%,460px); max-width: 96%; padding: 21px; color: var(--ink); max-height: 85dvh; }
+dialog::backdrop { background: #27150c55; backdrop-filter: blur(3px); }
+body:has(dialog[open]) { overflow: hidden; }
+dialog .row + p, dialog label { margin: 9px 0; display: block; }
+dialog .wide { margin-top: 12px; }
+dialog .close { width: 40px; margin-right: -7px; }
+#editform { display: grid; grid-template-columns: auto 1fr auto; gap: 7px; }
+select { appearance: none; padding: 9px 29px 9px 11px; background: linear-gradient(45deg,transparent 50%,#674e3c 50%) right 14px center/5px 5px no-repeat,linear-gradient(135deg,#674e3c 50%,transparent 50%) right 9px center/5px 5px no-repeat,white; }
+#editform button { padding: 0 14px; }
+.person { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #eee5d9; }
+.person span { margin-right: auto; overflow-wrap: anywhere; }
+.person button { min-width: 44px; font-size: .91rem; }
+#teamList h3 { color: var(--clay); margin-bottom: 2px; }
+#teamList { margin-bottom: 15px; }
+details { border-top: 1px solid var(--border); margin-top: 17px; padding-top: 13px; }
+summary { color: #754632; font-weight: 600; min-height: 38px; }
+details p { font-size: .91rem; }
+@media (hover:hover) {
+  .chip:not([aria-pressed="true"]):hover, .text:hover, .outline:hover { background: #f7eee4; }
+  .primary:hover { background: #643820; }
+}
+@media (max-width: 800px) {
+  .wrap { width: min(100% - 32px,570px); }
+  main { display: block; }
+  #preview { position: static; margin-top: 16px; padding: 20px; }
+  .hero { min-height: 146px; }
+  .hero img { right: -6%; height: 161%; top: -4%; }
+  .panel { padding: 0 21px; }
+  .mobile { display: block; position: fixed; bottom: 0; width: 100%; background: #fffefaed; backdrop-filter: blur(12px); border-top: 1px solid #e8ddce; padding: 11px 16px calc(11px + env(safe-area-inset-bottom)); z-index: 2; }
+  .mobile button { display: flex; max-width: 570px; margin: auto; }
+  #snack { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  #output { min-height: 165px; }
+  footer { padding-bottom: calc(50px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 540px) {
+  header { padding: 12px 0 9px; }
+  .hero { min-height: 132px; }
+  .hero h1 { font-size: clamp(1.28rem,5.85vw,1.68rem); }
+  .hero p { font-size: .91rem; max-width: 14em; margin-top: 7px; }
+  .hero img { right: -7px; height: auto; width: 57%; top: 50%; transform: translateY(-35%); }
+  .hero div { width: 64%; }
+  .panel { padding: 0 17px; border-radius: 19px; }
+  section { padding: 19px 0; }
+  .title { gap: 7px; }
+  h2 { font-size: 1.08rem; }
+  h3 { margin: 12px 0 8px; }
+  .chip { padding: 9px 14px; font-size: .94rem; }
+  .options { gap: 8px; }
+  .label { font-size: .84rem; margin-left: 2px; padding-left: 10px; }
+}
+@media (max-width: 370px) {
+  .wrap { width: calc(100% - 24px); }
+  .panel,#preview,dialog { padding-inline: 14px; }
+  .chip { padding-inline: 12px; }
+  .brand { gap: 4px; }
+  .wordmark { font-size: 1.32rem; }
+  .hero img { right: -10px; }
+}
+@media (prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="moon" viewBox="0 0 28 28"><path d="M20.8 18.1a10 10 0 0 1-11-14.5A10.6 10.6 0 1 0 24 16.8Z"/><path d="M19 2c.6 4.7 1.5 5.5 5.8 6.1-4.3.5-5.2 1.4-5.8 6-.6-4.6-1.5-5.5-5.7-6 4.2-.6 5.1-1.4 5.7-6Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="redo" viewBox="0 0 24 24"><path d="M3 5v5h5M3.4 10a9 9 0 1 1 2.2 8"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.6"/><path d="M2 20v-1a6.9 5.5 0 0 1 14 0v1m0-16a3.5 3.5 0 0 1 0 6.6M18 14a5 5 0 0 1 4 5v1"/></symbol>
+  <symbol id="cut" viewBox="0 0 24 24"><circle cx="5.6" cy="6" r="3.1"/><circle cx="5.6" cy="18" r="3.1"/><path d="m8 8 13 12M8 16 21 4"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 4.4 13C-2 6.5 6.5-.6 12 6c5.5-6.6 14 .5 7.6 7Z"/></symbol>
+  <symbol id="write" viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M10 11l8-8q1-1 2 0l1 1q1 1 0 2l-8 8-4 1Z"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.4"/><path d="M15.6 5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v10A1.5 1.5 0 0 0 4 15.5h1"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 4.6-3.2M14 9q1.8-3 4-3h3l-3-3m3 3-3 3"/></symbol>
+</svg>
+<div class="wrap">
+  <header class="row">
+    <div class="brand"><svg class="icon"><use href="#moon"/></svg><span class="wordmark">嘻嘻</span><span class="label">評論小幫手</span></div>
+    <button id="reset" class="text subtle"><svg class="icon"><use href="#redo"/></svg>重填</button>
+  </header>
+  <div class="hero">
+    <div><h1>今天的體驗如何？</h1><p>勾選感受或寫幾句話，<br>幫你整理成一段評論。</p></div>
+    <img alt="" src="data:image/webp;base64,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">
+  </div>
+  <main>
+    <div class="panel">
+      <section>
+        <div class="title"><svg class="icon"><use href="#people"/></svg><h2>今天誰幫你整理頭髮？</h2><small>選填</small></div>
+        <h3 id="dLabel">設計師</h3>
+        <div class="options" id="designers" role="group" aria-labelledby="dLabel"></div>
+        <h3 id="aLabel">助理</h3>
+        <div class="options" id="assistants" role="group" aria-labelledby="aLabel"></div>
+      </section>
+      <section>
+        <div class="title"><svg class="icon"><use href="#cut"/></svg><h2 id="sLabel">做了哪些服務？</h2><small>可複選</small></div>
+        <div class="options" id="services" role="group" aria-labelledby="sLabel"></div>
+      </section>
+      <section id="experience">
+        <div class="title"><svg class="icon"><use href="#heart"/></svg><h2 id="fLabel">印象最深的是什麼？</h2><small>可複選</small></div>
+        <div class="options" id="feelings" role="group" aria-labelledby="fLabel"></div>
+        <label class="note" for="detail">用自己的話說說看 <small>（選填）</small></label>
+        <textarea id="detail" rows="3" placeholder="有沒有哪個小細節，讓你特別想提一下？"></textarea>
+        <p class="notice" id="error" role="status"></p>
+      </section>
+    </div>
+    <aside class="panel" id="preview">
+      <div class="title"><svg class="icon"><use href="#write"/></svg><h2><label for="output">我的評論草稿</label></h2><small id="count">0 字</small></div>
+      <div class="switch" id="modes" role="group" aria-label="評論語氣">
+        <button aria-pressed="true" data-mode="0">自然口語</button>
+        <button aria-pressed="false" data-mode="1">簡短</button>
+        <button aria-pressed="false" data-mode="2">輕鬆分行</button>
+      </div>
+      <textarea id="output" rows="5" placeholder="選好感受就會自動整理，也可以直接在這裡寫評論。"></textarea>
+      <div id="change" class="row" hidden><span>保留了你手動寫的內容</span><button class="text" id="update">套用新選項</button></div>
+      <div class="row actions">
+        <button id="undo" class="text subtle" disabled><svg class="icon"><use href="#redo"/></svg>上一版</button>
+        <button id="rewrite" class="text"><svg class="icon"><use href="#swap"/></svg>換個說法</button>
+      </div>
+      <button class="wide primary" id="copy"><svg class="icon"><use href="#copyIcon"/></svg>複製評論</button>
+      <a class="wide outline" id="google" href="https://www.google.com/maps/place/C.C+%E5%98%BB%E5%98%BB+Hair+Salon/@24.6843762,120.881862,17z/data=!4m18!1m9!3m8!1s0x3469b3adc882f317:0x367d903c5523e2ce!2zQy5DIOWYu-WYuyBIYWlyIFNhbG9u!8m2!3d24.6843762!4d120.881862!9m1!1b1!16s%2Fg%2F11tft7wllw!3m7!1s0x3469b3adc882f317:0x367d903c5523e2ce!8m2!3d24.6843762!4d120.881862!9m1!1b1!16s%2Fg%2F11tft7wllw!18m1!1e1?entry=ttu&amp;g_ep=EgoyMDI2MDgyNi4wIKXMDSoASAFQAw%3D%3D" rel="noopener noreferrer" target="_blank">
+        <svg class="gicon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.09-1.92 3.28-4.74 3.28-8.09Z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z"/><path fill="#fbbc05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.12-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.46 1.18 4.94l3.66-2.84Z"/><path fill="#ea4335" d="M12 5.37c1.62 0 3.06.56 4.2 1.63l3.15-3.15C17.45 2.08 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37Z"/></svg>
+        到 Google 留評論
+      </a>
+      <p class="fine" id="status" role="status">確認後，到 Google 貼上、評分和發布。</p>
+    </aside>
+  </main>
+  <footer><button id="manage" class="text subtle"><svg class="icon"><use href="#people"/></svg>店家名單管理</button></footer>
+</div>
+<div class="mobile" id="dock"><button id="generate" class="primary wide"><svg class="icon"><use href="#write"/></svg>幫我整理評論</button></div>
+<div id="snack" role="status" hidden></div>
+<dialog id="custom" aria-labelledby="customTitle">
+  <form id="customform">
+    <div class="row"><h2 id="customTitle"></h2><button class="close" type="button" aria-label="關閉"><svg class="icon"><use href="#cross"/></svg></button></div>
+    <p class="muted">只會用在這次評論。</p>
+    <label for="customValue" id="customLabel">名字或暱稱</label>
+    <input id="customValue" required maxlength="28" autocomplete="off" autofocus>
+    <p class="notice" id="customError" role="status"></p>
+    <button class="wide primary">加入這次評論</button>
+  </form>
+</dialog>
+<dialog id="manager" aria-labelledby="managerTitle">
+  <div class="row"><h2 id="managerTitle">店家名單管理</h2><button class="close" aria-label="關閉"><svg class="icon"><use href="#cross"/></svg></button></div>
+  <p class="muted">可新增、改名或調整職務。儲存後會先套用在這台裝置。</p>
+  <form id="editform">
+    <select id="role" aria-label="職務"><option value="designers">設計師</option><option value="assistants">助理</option></select>
+    <input id="staffName" aria-label="人員名字" placeholder="輸入名字" autocomplete="off" maxlength="28" required>
+    <button class="secondary" id="addStaff">新增</button>
+  </form>
+  <button class="text" id="cancelEdit" hidden>取消編輯</button>
+  <p id="teamError" class="notice" role="status"></p>
+  <div id="teamList"></div>
+  <button class="wide primary" id="saveTeam">儲存到這台裝置</button>
+  <details>
+    <summary>讓掃 NFC 的客人也看到新名單</summary>
+    <p>先下載含新名單的網頁，再用店家 GitHub 帳號將 index.html 上傳到原位置，按「Commit changes」。發布完成後，原本的 NFC 和 QR Code 就會顯示新名單。</p>
+    <button class="wide secondary" id="export">下載含新名單的 index.html</button>
+    <a class="wide outline" href="https://github.com/lv23456789/xixi-review/upload/main" rel="noopener noreferrer" target="_blank">到原站上傳網頁</a>
+  </details>
+</dialog>
+<dialog id="clear" aria-labelledby="clearTitle">
+  <h2 id="clearTitle">要重新填寫嗎？</h2>
+  <p>會清除這次的選項、文字和草稿。</p>
+  <button class="wide primary" id="clearAll">清除並重填</button>
+  <button class="wide secondary close">繼續編輯</button>
+</dialog>
+<script id="teamData" type="application/json">{"designers":["Tim","Raina","小M","點點","Ona（歐娜）"],"assistants":["教練"]}</script>
+<script>
+'use strict';
+
+const byId = id => document.getElementById(id);
+const initialHTML = '<!doctype html>\n' + document.documentElement.outerHTML;
+const defaultTeam = JSON.parse(byId('teamData').textContent);
+const storageKey = 'xixi-review-team-v1';
+const roleNames = {designers: '設計師', assistants: '助理', services: '服務'};
+const clean = name => name.normalize('NFC').trim().replace(/\s+/g,' ');
+const canonical = name => clean(name).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+function memberKey(kind, name) {
+  const key = canonical(name);
+  if (kind !== 'designers') return key;
+  if (key === '晨恩' || key === 'tim(晨恩)') return 'tim';
+  if (key === '歐娜' || key === 'ona(歐娜)') return 'ona';
+  return key;
+}
+const serviceWords = {
+  '剪髮': ['剪頭髮','剪了頭髮','剪髮'],
+  '染髮': ['染頭髮','染了頭髮','染髮'],
+  '燙髮': ['燙頭髮','燙了頭髮','燙髮'],
+  '漂髮': ['漂頭髮','漂了頭髮','漂髮'],
+  '縮毛矯正': ['做縮毛矯正','做了縮毛矯正','縮毛矯正'],
+  '護髮': ['護髮','做了護髮','護髮'],
+  '洗髮': ['洗頭','洗了頭','洗頭'],
+  '補染髮根': ['補染髮根','補染了髮根','補染髮根'],
+  '白髮共存': ['做白髮共存','做了白髮共存','白髮共存']
+};
+
+// Every selected detail is an observation supplied by the guest. Alternatives preserve its meaning.
+const phrases = {
+  '長度剛好': ['長度剛好','剪完的長度剛剛好','就是我想要的長度','這個長度對我來說剛好','長度抓得很準'],
+  '瀏海很喜歡': ['很喜歡這次的瀏海','瀏海我很喜歡','我滿喜歡瀏海剪出來的樣子','這次的瀏海有剪到我喜歡的感覺','剪完的瀏海很合我意'],
+  '剪得偏短': ['剪得有點短','長度比我想要的短了一點','我覺得剪得偏短','對我來說有點太短了'],
+  '喜歡這個髮色': ['喜歡這個髮色','這次染出來的顏色我很喜歡','我滿喜歡這個髮色的','頭髮染出來是我喜歡的顏色','這次的顏色有染到我喜歡的感覺'],
+  '髮色有落差': ['髮色跟預期有落差','染完的顏色跟我想的有點不一樣','髮色和原本想要的有點差距','顏色跟我預期的不太一樣'],
+  '髮根銜接自然': ['髮根接得很自然','髮根和原本的顏色接得滿自然的','髮根的顏色跟下面接得很自然','髮根跟原來的顏色過渡得很自然'],
+  '白髮沒那麼明顯': ['白髮沒那麼明顯了','白頭髮看起來沒那麼突兀了','白髮比之前不明顯','白頭髮看起來比較不顯眼了'],
+  '捲度剛好': ['捲度剛好','這個捲度對我來說剛好','燙出來的捲度剛剛好','捲度是我想要的那種','頭髮燙得剛好是我要的捲度'],
+  '捲度不如預期': ['捲度跟預期有點差距','捲度和我想的有點不一樣','燙出來的捲度跟預期不太一樣'],
+  '頭髮不會太貼': ['頭髮不會太貼','做完頭髮也不會太貼頭皮','頭髮順下來又不會太貼','做完看起來不會太貼頭皮'],
+  '毛躁少了': ['頭髮沒那麼毛了','毛躁的狀況有改善','頭髮看起來比較不毛躁了','頭髮不像之前那麼毛了'],
+  '髮尾變順了': ['髮尾變順了','髮尾摸起來順了很多','髮尾摸起來比之前順','做完髮尾有變柔順'],
+  '洗頭很舒服': ['洗頭很舒服','洗頭的時候很放鬆','我覺得洗頭那段很舒服','洗頭的過程滿舒服的','洗頭洗得很舒服'],
+  '助理洗頭很舒服': ['給助理洗頭很舒服','助理幫我洗頭的時候很舒服','給助理洗頭滿舒服的','助理洗頭洗得很舒服'],
+  '助理很細心': ['助理很細心','助理做事很仔細','覺得助理滿細心的','助理很注意細節'],
+  '溝通仔細': ['溝通得很仔細','有仔細跟我確認想要的樣子','溝通的時候滿仔細的','想怎麼弄都有仔細跟我確認','有花時間跟我確認細節'],
+  '效果自然': ['做完很自然','整理完看起來滿自然的','做出來的效果很自然','頭髮弄完看起來很自然','做完的樣子滿自然的'],
+  '很好整理': ['很好整理','頭髮自己整理起來很方便','我自己整理也滿好上手的','頭髮弄完滿好整理的','自己整理起來很容易'],
+  '有教我怎麼整理': ['有教我怎麼整理','有跟我說在家可以怎麼整理頭髮','也有教我自己在家怎麼弄','有教我平常怎麼整理頭髮'],
+  '很有耐心': ['很有耐心','過程中很有耐心','幫我弄頭髮的時候很有耐心','整個過程都很有耐心'],
+  '服務親切': ['服務很親切','這裡的人滿親切的','服務的時候很親切','覺得店裡的人很親切'],
+  '環境舒服': ['環境很舒服','店裡的環境很舒服','待在店裡滿舒服的','我覺得這邊的環境很舒服'],
+  '整體滿意': ['整體很滿意','整體來說我很滿意','這次弄完滿意耶','整體感覺我很滿意'],
+  '感覺普通': ['感覺普通','整體來說感覺普普通通','這次感覺就還好','我自己覺得這次比較普通'],
+  '等得有點久': ['等得有點久','等的時間對我來說有點長','我覺得等得有點久','這次等的時間有點久'],
+  '希望多溝通': ['希望能多溝通一點','希望可以再多確認一下我的想法','我會希望溝通的時間再多一點','希望可以多跟我討論一下想要的樣子']
+};
+const universal = ['溝通仔細','效果自然','很好整理','很有耐心','服務親切','有教我怎麼整理','環境舒服','洗頭很舒服','整體滿意','感覺普通','等得有點久','希望多溝通'];
+const topics = {
+  '剪髮':['長度剛好','瀏海很喜歡','剪得偏短'],
+  '染髮':['喜歡這個髮色','髮根銜接自然','髮色有落差'],
+  '漂髮':['喜歡這個髮色','髮色有落差'],
+  '燙髮':['捲度剛好','捲度不如預期'],
+  '護髮':['髮尾變順了','毛躁少了'],
+  '縮毛矯正':['頭髮不會太貼','毛躁少了','髮尾變順了'],
+  '洗髮':['洗頭很舒服'],
+  '補染髮根':['髮根銜接自然','白髮沒那麼明顯','喜歡這個髮色','髮色有落差'],
+  '白髮共存':['白髮沒那麼明顯','髮根銜接自然','喜歡這個髮色','髮色有落差']
+};
+const exclusivePairs = [
+  ['整體滿意','感覺普通'], ['長度剛好','剪得偏短'], ['捲度剛好','捲度不如預期'],
+  ['洗頭很舒服','助理洗頭很舒服']
 ];
-const p={
-"溝通仔細":[d=>`${d}做之前會先聽我想要的感覺，再依照髮況給建議`,d=>`溝通很仔細，連我自己說不太清楚的地方也會慢慢確認`,d=>`開始前會把細節跟後續整理方式說得很清楚`],
-"效果自然":[d=>`完成後的效果很自然，很適合我的臉型`,d=>`最後呈現的感覺很柔和耐看`,d=>`做完不會有刻意做出來的感覺，很自然`],
-"顏色喜歡":[d=>`最後的髮色很喜歡，也很襯膚色`,d=>`顏色就是我想要的感覺，很有質感`,d=>`髮色調得很細緻，做完馬上就很喜歡`],
-"很好整理":[d=>`最喜歡的是回家自己也很好整理，不是只有剛做完好看`,d=>`也有教我平常怎麼吹整，感覺自己在家也做得到`,d=>`做完之後日常整理應該可以省很多時間`],
-"服務親切":[d=>`${d}很親切，整個過程都不會有壓力`,d=>`服務很舒服，也不會一直推銷東西`,d=>`從開始到結束都很親切，整個過程很放鬆`],
-"環境舒服":[d=>`店裡環境乾淨舒服，待久了也很放鬆`,d=>`整體空間很舒服，來整理頭髮也像順便放鬆一下`,d=>`店內氛圍很舒服，是我喜歡的感覺`],
-"很有耐心":[d=>`${d}很有耐心，每個細節都會再確認`,d=>`過程中問了不少問題，都很有耐心地說明`,d=>`處理頭髮很細心，也會一直注意我的感受`],
-"整體很滿意":[d=>`從溝通到完成都很滿意`,d=>`做完照鏡子的第一眼就很喜歡`,d=>`最後的完成度很喜歡，跟期待的感覺很接近`]};
-const ends=[
-d=>`整體很滿意，下次整理頭髮還會再找${d}。`,d=>`謝謝${d}今天幫我整理，做完心情都變好了😊`,
-d=>`這次體驗很好，下次還會想再回來。`,d=>`很喜歡這次完成的感覺，推薦給也在找設計師的人。`,
-d=>`整體很舒服，也很喜歡最後的成果！`,d=>`做完真的很喜歡，之後有需要會再預約。`,
-d=>`這次的成果很符合期待，會想再回來找${d}。`,d=>`離開店裡的時候心情很好，謝謝今天的用心。`,
-d=>`是一次很舒服的整理頭髮體驗，推薦。`,d=>`成品很好看，之後也會推薦朋友來。`,
-d=>`很喜歡這次的新造型，期待下次再來。`,d=>`整體感受很不錯，會願意再訪。`,
-d=>`做完比原本預期更喜歡，謝謝${d}。`,d=>`這次真的有整理到我想要的感覺，很開心。`,
-d=>`從過程到結果都讓人很滿意，下次見！`
-];
-const extras=[
-"","，整個過程很順","，細節也都有照顧到","，整體感覺很放鬆","，完成後看起來很有精神",
-"","，過程中也會確認我的想法","，不會有被趕時間的感覺","，最後成果很耐看","，整體比想像中更適合我"
-];
-const pick=a=>a[Math.floor(Math.random()*a.length)],shuffle=a=>[...a].sort(()=>Math.random()-.5);
-generate.onclick=()=>{if(!D){status.textContent="先選今天服務你的設計師喔";return}if(!S){status.textContent="再選今天做的服務喔";return}let fs=F.length?shuffle(F).slice(0,3):["整體很滿意"];let pieces=fs.map(x=>pick(p[x])(D));let text=pick(starts)(D,S)+pieces.join(pick(["，","，而且","，另外","，最有感的是"]))+pick(extras)+"。"+pick(ends)(D);output.value=text.replace(/。。/g,"。").replace(/，，/g,"，");status.textContent="已幫你整理好，可以自由修改 ♡"};
-copy.onclick=async()=>{if(!output.value.trim()){status.textContent="先產生一段評論喔";return}try{await navigator.clipboard.writeText(output.value);status.textContent="✓ 已複製！接著前往 Google 貼上即可"}catch(e){output.select();document.execCommand("copy");status.textContent="✓ 已複製"}};
-google.onclick=()=>window.open(MAPS_URL,"_blank");
-</script></body></html>
+const improvements = new Set(['感覺普通','等得有點久','希望多溝通','剪得偏短','髮色有落差','捲度不如預期']);
+const neutral = new Set(['有教我怎麼整理']);
+const roleDetails = new Set(['助理很細心','助理洗頭很舒服']);
+const fullList = names => names.length < 2 ? names.join('') : names.slice(0,-1).join('、') + '跟' + names.at(-1);
+const displayName = name => /[a-z0-9]/i.test(name) ? ' ' + name + ' ' : name;
+function serviceText(services, variant) {
+  if (services.length === 0) return ['整理頭髮','整理了頭髮','整理頭髮'][variant];
+  if (services.length === 1) {
+    const name = services[0];
+    return Object.hasOwn(serviceWords, name) ? serviceWords[name][variant] : ['做','做了',''][variant] + name;
+  }
+  const common = {'剪髮':'剪','染髮':'染','燙髮':'燙','洗髮':'洗','漂髮':'漂'};
+  if (services.length === 2 && services.every(key => Object.hasOwn(common,key))) {
+    const pair = services.map(key => common[key]).join('');
+    const combo = {剪染:'剪染',染剪:'剪染',洗剪:'洗剪',剪洗:'洗剪',燙剪:'剪燙',剪燙:'剪燙',漂染:'漂染',染漂:'漂染'}[pair];
+    if (combo) return ['','做了',''][variant] + combo;
+  }
+  return ['做','做了',''][variant] + fullList(services);
+}
+function describeVisit(data, index) {
+  const staff = data.designer && displayName(data.designer);
+  const service = serviceText(data.services,0);
+  const done = serviceText(data.services,1);
+  const type = serviceText(data.services,2);
+  const helper = data.assistants.length ? '助理' + displayName(fullList(data.assistants)) : '';
+  const mentionHelper = helper && !data.feelings.some(name => roleDetails.has(name));
+  if (mentionHelper) {
+    const by = staff ? staff.trimStart() + '跟' + helper : helper;
+    const who = staff ? '這次是' + staff + '幫我' + service : '這次來' + service;
+    const options = [
+      who + '，' + helper + '也有幫忙',
+      '這次在嘻嘻' + done + '，' + by + '一起幫我整理',
+      '來嘻嘻' + service + '，' + (staff ? '設計師是' + staff.trimEnd() + '，' : '') + '助理是' + displayName(fullList(data.assistants)),
+      (staff ? '這次找' + staff : '來嘻嘻') + service + '，還有' + helper + '一起幫忙'
+    ];
+    if (!staff) options[1] = '來嘻嘻' + service + '，有' + helper + '幫忙';
+    return options[index % options.length].trim();
+  }
+  if (staff) {
+    const options = ['給' + staff + service, '這次找' + staff + service, '這次是' + staff + '幫我' + service,
+      '在嘻嘻找' + staff + service, staff.trimStart() + '幫我' + done, '這次來嘻嘻給' + staff + service];
+    return options[index % options.length].trim();
+  }
+  if (!data.services.length) return '';
+  return ['來嘻嘻' + service, '這次在嘻嘻' + done, '來這邊' + service, '這次來' + service, '這次做的是' + type][index % 5];
+}
+function asSentence(words) {
+  if (!words || /[。？！!?～~…，,.\p{Extended_Pictographic}\uFE0F]$/u.test(words)) return words;
+  return words + '。';
+}
+function shortVisit(data, variation) {
+  const {designer, services, assistants, feelings} = data;
+  const service = services.length ? serviceText(services,0) : '整理頭髮';
+  const mentionsAssistant = assistants.length && !feelings.some(key => roleDetails.has(key));
+  if (mentionsAssistant) {
+    const team = (designer ? displayName(designer) + '跟' : '') + '助理' + displayName(fullList(assistants));
+    if (designer) return ['找','給','這次找'][variation % 3] + team + service;
+    return service + '，助理是' + displayName(fullList(assistants)).trimEnd();
+  }
+  if (designer) return ['給','找','這次給'][variation % 3] + displayName(designer) + service;
+  return services.length ? ['','來','這次來'][variation % 3] + service : '';
+}
+function personalOpener(data, variation) {
+  if (!data.designer || data.services.length !== 1) return '';
+  if (data.assistants.length && !data.feelings.some(key => roleDetails.has(key))) return '';
+  const name = displayName(data.designer);
+  const service = data.services[0];
+  const openers = {
+    '剪髮': ['這次頭髮是給' + name + '剪的',name.trimStart() + '幫我剪了頭髮'],
+    '染髮': ['頭髮是給' + name + '染的','這次給' + name + '染完'],
+    '燙髮': ['這次給' + name + '燙完','頭髮是' + name + '幫我燙的'],
+    '護髮': ['給' + name + '護完髮','這次護髮是' + name + '幫我做的'],
+    '白髮共存': ['白髮共存是找' + name + '做的','給' + name + '做完白髮共存'],
+    '縮毛矯正': ['給' + name + '做完縮毛矯正','縮毛矯正是' + name + '幫我做的'],
+    '補染髮根': ['這次髮根是給' + name + '補染的','給' + name + '補染完髮根']
+  };
+  return Object.hasOwn(openers,service) ? openers[service][variation % 2] : '';
+}
+function describeResult(data, feeling, variation) {
+  if (data.services.length !== 1 || !data.designer) return '';
+  if (data.assistants.length && !data.feelings.some(key => roleDetails.has(key))) return '';
+  const by = displayName(data.designer);
+  const results = {
+    '剪髮/長度剛好': [by.trimStart() + '這次幫我剪的長度剛剛好', '我想要的就是' + by + '幫我剪的這個長度'],
+    '剪髮/瀏海很喜歡': ['很喜歡' + by + '幫我剪的瀏海', '這次給' + by + '剪的瀏海我很喜歡'],
+    '剪髮/剪得偏短': ['這次給' + by + '剪的長度對我來說短了點','給' + by + '剪完，覺得有點短'],
+    '染髮/喜歡這個髮色': ['好喜歡' + by + '這次幫我染的顏色','這次給' + by + '染的髮色我很喜歡'],
+    '燙髮/捲度剛好': [by.trimStart() + '幫我燙的捲度剛剛好','這次給' + by + '燙出來的捲度剛好是我想要的'],
+    '縮毛矯正/頭髮不會太貼': ['給' + by + '做完縮毛矯正，頭髮不會太貼','這次的縮毛矯正是' + by + '做的，弄完不會太貼頭皮'],
+    '補染髮根/髮根銜接自然': [by.trimStart() + '幫我補染的髮根跟原本髮色接得很自然','給' + by + '補染完髮根，跟下面的顏色接得很順'],
+    '白髮共存/白髮沒那麼明顯': ['找' + by + '做了白髮共存，白頭髮看起來沒那麼突兀了','這次給' + by + '做白髮共存，白髮看起來比較不明顯了'],
+    '護髮/髮尾變順了': ['給' + by + '護完髮，髮尾摸起來順了很多','這次是' + by + '幫我護髮，摸起來髮尾有變順']
+  };
+  const key = data.services[0] + '/' + feeling;
+  return results[key]?.[variation % 2] || '';
+}
+function compose(data, mode, variation) {
+  const note = data.note.trim();
+  if (!data.feelings.length && !note) return '';
+  const pick = (list,offset = 0) => list[(variation + offset) % list.length];
+  const lines = [];
+  let visit = mode === 1 ? shortVisit(data,variation) : describeVisit(data,variation);
+  const thoughts = data.feelings.filter(name => !roleDetails.has(name));
+  const forAssistant = data.feelings.filter(name => roleDetails.has(name));
+  const positives = thoughts.filter(name => !improvements.has(name));
+  const concerns = thoughts.filter(name => improvements.has(name));
+  const firstGroup = positives.length ? positives : concerns;
+  const opening = mode === 0 && variation % 4 < 2 ? describeResult(data,firstGroup[0],variation) : '';
+  if (opening) {
+    lines.push(opening);
+    firstGroup.shift();
+    visit = '';
+  }
+  function say(name,i) {
+    const forms = phrases[name];
+    const phrase = mode === 1 ? forms[(variation % 4 === 3 && forms[1].length <= 11) ? 1 : 0] : pick(forms, i * 3);
+    return phrase.replace(/^也有教/, '有教');
+  }
+  function group(items) {
+    const pieces = items.map(say);
+    if (pieces.length > 1 && variation % 3 === 2) pieces.unshift(pieces.pop());
+    for (let i=0;i<pieces.length;i+=2) {
+      lines.push(pieces.slice(i,i+2).join('，'));
+    }
+  }
+  group(positives);
+  if (forAssistant.length) {
+    const who = '助理' + displayName(fullList(data.assistants));
+    if (forAssistant.length === 2) {
+      lines.push(who + pick(['很細心，洗頭也很舒服','洗頭洗得很舒服，做事也很仔細','洗頭很舒服，也很細心']));
+    } else {
+      lines.push(say(forAssistant[0],1).replace('助理',() => who));
+    }
+  }
+  const goodCount = lines.length;
+  group(concerns);
+  if (goodCount && concerns.length && positives.some(k => !neutral.has(k)) && mode !== 2) {
+    lines[goodCount] = pick(['不過','只是','但','']) + lines[goodCount];
+  }
+  const noteFirst = note && variation % 3 === 1;
+  if (!opening && mode === 0 && variation % 4 < 2 && positives.length && !['溝通仔細','很有耐心','服務親切','環境舒服','洗頭很舒服','有教我怎麼整理'].includes(positives[0])) {
+    visit = personalOpener(data,variation) || visit;
+  }
+  if (visit) {
+    if (lines.length && mode !== 2 && (variation % 4 !== 2 || noteFirst || mode === 1) && visit.length < 23 && !visit.includes('，')) {
+      const first = visit.includes('這次') ? lines[0].replace(/^這次(?!的)/,'') : lines[0];
+      lines[0] = visit + '，' + first;
+    } else {
+      lines.unshift(visit);
+    }
+  }
+  if (mode === 2) {
+    if (note) noteFirst ? lines.unshift(note) : lines.push(note);
+    return lines.join('\n');
+  }
+  if (note) noteFirst ? lines.unshift(note) : lines.push(note);
+  return lines.map((text,i) => text === note && i === lines.length - 1 ? text : asSentence(text)).join(mode === 0 && lines.length > 3 ? '\n' : '');
+}
+
+function readTeam() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey));
+    if (!['designers','assistants'].every(role => Array.isArray(stored?.team?.[role]) &&
+      stored.team[role].every(n => typeof n === 'string' && n.trim() && n.length <= 28))) return defaultTeam;
+    if (stored.base === JSON.stringify(defaultTeam)) return stored.team;
+
+    // Carry the shop's local edits forward from the roster that listed Tim twice.
+    const oldBase = {designers:['Tim','Raina','小M','點點','晨恩'],assistants:['教練']};
+    const newBase = {designers:['Tim','Raina','小M','點點','Ona（歐娜）'],assistants:['教練']};
+    if (stored.base === JSON.stringify(oldBase) && JSON.stringify(defaultTeam) === JSON.stringify(newBase)) {
+      const names = stored.team.designers.map(name => {
+        const key = memberKey('designers',name);
+        if (key === 'tim') return 'Tim';
+        if (key === 'ona') return 'Ona（歐娜）';
+        return name;
+      });
+      return {designers:[...new Set([...names,'Ona（歐娜）'])],assistants:stored.team.assistants};
+    }
+  } catch { /* Private browsing may block storage. */ }
+  return defaultTeam;
+}
+let team = readTeam();
+const kinds = ['designers','assistants','services','feelings'];
+const selected = Object.fromEntries(kinds.map(key => [key, new Set()]));
+const custom = {designers:[], assistants:[], services:[]};
+const output = byId('output');
+const detail = byId('detail');
+const historyStack = [];
+const defaultStatus = byId('status').textContent;
+let mode = 0;
+let variation = Math.floor(Math.random()*60);
+let handEdited = false;
+let toastTimer;
+function toast(message) {
+  const snack = byId('snack');
+  clearTimeout(toastTimer);
+  snack.textContent = message;
+  snack.hidden = false;
+  toastTimer = setTimeout(() => snack.hidden = true, 3000);
+}
+function getData() {
+  const {designers, assistants, services, feelings} = selected;
+  const [name = ''] = designers;
+  const designer = name === 'Ona（歐娜）' ? 'Ona' : name;
+  return {designer, assistants:[...assistants], services:[...services], feelings:[...feelings], note:detail.value};
+}
+function updateCount() {
+  byId('count').textContent = Array.from(output.value.trim()).length + ' 字';
+  byId('undo').disabled = historyStack.length === 0;
+  byId('status').textContent = defaultStatus;
+}
+function reflectMode() {
+  for (const button of byId('modes').children) {
+    button.setAttribute('aria-pressed', Number(button.dataset.mode) === mode);
+  }
+}
+function remember() {
+  if (output.value && historyStack.at(-1)?.value !== output.value) {
+    historyStack.push({value:output.value,mode,variation});
+    if (historyStack.length > 30) historyStack.shift();
+  }
+}
+function autoDraft() {
+  byId('error').textContent = '';
+  if (handEdited) {
+    byId('change').hidden = false;
+    return;
+  }
+  output.value = compose(getData(),mode,variation);
+  updateCount();
+}
+function requestInput() {
+  byId('error').textContent = '先選一項感受，或寫一句你自己的想法。';
+  byId('experience').scrollIntoView({block:'center'});
+}
+function newVersion(nextMode, advance) {
+  const data = getData();
+  if (!data.feelings.length && !data.note.trim()) {
+    if (output.value.trim()) toast('手寫內容已保留。可以在上方填寫想整理的感受。');
+    else requestInput();
+    return;
+  }
+  let candidate;
+  let nextIndex = variation;
+  const seen = new Set([output.value,...historyStack.map(item => item.value)]);
+  let fallback;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (advance || attempt > 0) nextIndex += 1;
+    const value = compose(data,nextMode,nextIndex);
+    if (!seen.has(value) || !advance) {
+      candidate = value;
+      break;
+    }
+    if (!fallback && value !== output.value) fallback = {value, nextIndex};
+  }
+  if (!candidate && fallback) {
+    candidate = fallback.value;
+    nextIndex = fallback.nextIndex;
+  }
+  if (!candidate) {
+    toast('這段已經是你的原話。選個感受或服務，就能換種寫法。');
+    return;
+  }
+  if (candidate !== output.value) remember();
+  variation = nextIndex;
+  mode = nextMode;
+  output.value = candidate;
+  handEdited = false;
+  byId('change').hidden = true;
+  reflectMode();
+  updateCount();
+}
+byId('rewrite').onclick = () => newVersion(mode,true);
+byId('update').onclick = () => newVersion(mode,false);
+for (const button of byId('modes').children) {
+  button.onclick = () => {
+    const chosen = Number(button.dataset.mode);
+    if (chosen === mode) return;
+    if (!selected.feelings.size && !detail.value.trim()) {
+      mode = chosen;
+      reflectMode();
+      return;
+    }
+    newVersion(chosen,false);
+  };
+}
+byId('undo').onclick = () => {
+  const last = historyStack.pop();
+  if (!last) return;
+  output.value = last.value;
+  mode = last.mode;
+  variation = last.variation;
+  handEdited = output.value !== compose(getData(),mode,variation);
+  byId('change').hidden = !handEdited;
+  reflectMode();
+  updateCount();
+};
+output.oninput = () => {
+  handEdited = output.value !== compose(getData(),mode,variation);
+  byId('change').hidden = true;
+  updateCount();
+};
+detail.oninput = autoDraft;
+byId('generate').onclick = () => {
+  if (!output.value.trim() && !selected.feelings.size && !detail.value.trim()) return requestInput();
+  if (!output.value.trim()) newVersion(mode,false);
+  byId('preview').scrollIntoView({block:'start'});
+};
+if ('IntersectionObserver' in window) {
+  const previewObserver = new IntersectionObserver(([entry]) => {
+    byId('dock').hidden = entry.isIntersecting;
+  }, {rootMargin:'0px 0px -85px 0px'});
+  previewObserver.observe(byId('preview'));
+}
+function available(kind) {
+  if (kind === 'feelings') {
+    const serviceDetails = [...selected.services].flatMap(key => Object.hasOwn(topics,key) ? topics[key] : []);
+    const forHelpers = selected.assistants.size ? [...roleDetails] : [];
+    return [...new Set([...serviceDetails,...forHelpers,...universal])];
+  }
+  const base = kind === 'services' ? Object.keys(serviceWords) : team[kind];
+  return [...new Set([...base, ...custom[kind]])];
+}
+function buttonFor(text,style,onClick) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = style;
+  button.textContent = text;
+  button.onclick = onClick;
+  return button;
+}
+function syncPressed(kind) {
+  for (const button of byId(kind).querySelectorAll('[aria-pressed]')) {
+    button.setAttribute('aria-pressed',selected[kind].has(button.textContent));
+  }
+}
+function paint(kind) {
+  const area = byId(kind);
+  const choices = available(kind);
+  for (const key of selected[kind]) if (!choices.includes(key)) selected[kind].delete(key);
+  area.replaceChildren();
+  for (const choice of choices) {
+    const button = buttonFor(choice,'chip',() => choose(kind,choice));
+    button.setAttribute('aria-pressed',selected[kind].has(choice));
+    area.append(button);
+  }
+  if (kind !== 'feelings') {
+    const add = buttonFor('其他','chip other',() => addTemporary(kind));
+    add.setAttribute('aria-label','新增其他' + roleNames[kind]);
+    add.insertAdjacentHTML('afterbegin','<svg class="icon"><use href="#plus"/></svg>');
+    area.append(add);
+  }
+}
+function choose(kind,choice,forceAdd=false) {
+  const values = selected[kind];
+  if (values.has(choice) && !forceAdd) values.delete(choice);
+  else {
+    if (kind === 'designers') values.clear();
+    if (kind === 'feelings') {
+      for (const pair of exclusivePairs) {
+        if (pair.includes(choice)) for (const item of pair) values.delete(item);
+      }
+    }
+    values.add(choice);
+  }
+  syncPressed(kind);
+  if (kind === 'services' || kind === 'assistants') {
+    paint('feelings');
+    showPrompt();
+  }
+  autoDraft();
+}
+const prompts = {
+  '剪髮':'剪完照鏡子，第一個注意到什麼？',
+  '染髮':'這次染出來的顏色，跟你想像的一樣嗎？',
+  '燙髮':'捲度、蓬鬆感或整理方式，哪個最有感？',
+  '漂髮':'漂完的顏色和髮質，跟你預期的一樣嗎？',
+  '白髮共存':'照鏡子看髮根的時候，你覺得有什麼不同？',
+  '補染髮根':'補染後，髮根和原本的顏色接得怎麼樣？',
+  '縮毛矯正':'做完的蓬鬆度和柔順度，你自己覺得如何？',
+  '護髮':'做完摸摸看，髮尾有什麼不一樣嗎？',
+  '洗髮':'水溫、力道或洗頭的過程，有什麼想說的？'
+};
+const originalPrompt = detail.placeholder;
+function showPrompt() {
+  const service = [...selected.services].at(-1);
+  detail.placeholder = Object.hasOwn(prompts, service) ? prompts[service] : originalPrompt;
+}
+let customKind;
+function addTemporary(kind) {
+  customKind = kind;
+  byId('customTitle').textContent = '加上其他' + roleNames[kind];
+  byId('customLabel').textContent = kind === 'services' ? '服務名稱' : '名字或暱稱';
+  byId('customValue').value = '';
+  byId('customError').textContent = '';
+  byId('custom').showModal();
+}
+byId('customform').onsubmit = event => {
+  event.preventDefault();
+  const value = clean(byId('customValue').value);
+  if (!value) {
+    byId('customError').textContent = '請輸入名稱。';
+    return;
+  }
+  const prior = available(customKind).find(name => memberKey(customKind,name) === memberKey(customKind,value));
+  if (!prior) custom[customKind].push(value);
+  paint(customKind);
+  choose(customKind,prior || value,true);
+  byId('custom').close();
+};
+document.querySelectorAll('.close').forEach(button => button.onclick = () => button.closest('dialog').close());
+byId('reset').onclick = () => {
+  if (output.value || detail.value || historyStack.length || kinds.some(k => selected[k].size || custom[k]?.length)) byId('clear').showModal();
+  else toast('目前沒有填寫內容');
+};
+byId('clearAll').onclick = () => {
+  for (const kind of kinds) {
+    selected[kind].clear();
+    if (custom[kind]) custom[kind] = [];
+    paint(kind);
+  }
+  detail.value = '';
+  mode = 0;
+  handEdited = false;
+  historyStack.length = 0;
+  byId('change').hidden = true;
+  byId('snack').hidden = true;
+  byId('clear').close();
+  showPrompt();
+  reflectMode();
+  autoDraft();
+  window.scrollTo(0,0);
+};
+byId('copy').onclick = async () => {
+  const text = output.value.trim();
+  if (!text) {
+    byId('status').textContent = '先寫下你的感受，或在上面選幾項來整理。';
+    output.focus();
+    return;
+  }
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    output.focus();
+    output.select();
+    output.setSelectionRange(0,output.value.length);
+    try { copied = document.execCommand('copy'); } catch { /* Keep selection for manual copy. */ }
+  }
+  if (copied) {
+    byId('status').textContent = '已複製！到 Google 貼上後，再選星等和發布。';
+    toast('已複製評論');
+  } else {
+    byId('status').textContent = '已選取文字，請長按草稿選「拷貝」。';
+  }
+};
+
+// Roster editing is a local draft. Only an authenticated repository editor can publish a new roster.
+const manager = byId('manager');
+const nameField = byId('staffName');
+const roleField = byId('role');
+const teamError = byId('teamError');
+let working;
+let editing;
+function endEdit() {
+  editing = null;
+  nameField.value = '';
+  byId('addStaff').textContent = '新增';
+  byId('cancelEdit').hidden = true;
+  teamError.textContent = '';
+}
+function editMember(role,index) {
+  editing = {role,index};
+  roleField.value = role;
+  nameField.value = working[role][index];
+  byId('cancelEdit').hidden = false;
+  byId('addStaff').textContent = '套用';
+  teamError.textContent = '';
+  nameField.focus();
+  nameField.select();
+}
+function listTeam() {
+  const container = byId('teamList');
+  container.replaceChildren();
+  for (const role of ['designers','assistants']) {
+    const heading = document.createElement('h3');
+    heading.textContent = roleNames[role] + '（' + working[role].length + '）';
+    container.append(heading);
+    working[role].forEach((name,index) => {
+      const row = document.createElement('div');
+      row.className = 'person';
+      const label = document.createElement('span');
+      label.textContent = name;
+      const change = buttonFor('編輯','text',() => editMember(role,index));
+      const remove = buttonFor('移除','text subtle',() => {
+        working[role].splice(index,1);
+        if (editing?.role === role && editing.index === index) endEdit();
+        if (editing?.role === role && editing.index > index) editing.index--;
+        listTeam();
+      });
+      change.setAttribute('aria-label','編輯' + roleNames[role] + name);
+      remove.setAttribute('aria-label','移除' + roleNames[role] + name);
+      row.append(label,change,remove);
+      container.append(row);
+    });
+  }
+}
+byId('manage').onclick = () => {
+  working = {designers:[...team.designers],assistants:[...team.assistants]};
+  endEdit();
+  roleField.value = 'designers';
+  listTeam();
+  manager.querySelector('details').open = false;
+  manager.showModal();
+  manager.scrollTop = 0;
+};
+byId('cancelEdit').onclick = endEdit;
+function applyMember() {
+  const name = clean(nameField.value);
+  const role = roleField.value;
+  if (!name) {
+    teamError.textContent = '請輸入名字。';
+    return false;
+  }
+  const duplicate = working[role].some((value,index) =>
+    memberKey(role,value) === memberKey(role,name) && !(editing?.role === role && editing.index === index));
+  if (duplicate) {
+    teamError.textContent = '這個名字已經在' + roleNames[role] + '名單裡了。';
+    return false;
+  }
+  if (editing?.role === role) working[role][editing.index] = name;
+  else {
+    if (editing) working[editing.role].splice(editing.index,1);
+    working[role].push(name);
+  }
+  endEdit();
+  listTeam();
+  return true;
+}
+byId('editform').onsubmit = event => {
+  event.preventDefault();
+  if (applyMember()) nameField.focus();
+};
+byId('saveTeam').onclick = () => {
+  if ((nameField.value.trim() || editing) && !applyMember()) return;
+  team = working;
+  let saved = false;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({base: JSON.stringify(defaultTeam),team}));
+    saved = true;
+  } catch { /* This session can still use the roster. */ }
+  for (const role of ['designers','assistants']) {
+    custom[role] = custom[role].filter(name => !team[role].includes(name));
+    paint(role);
+  }
+  paint('feelings');
+  autoDraft();
+  manager.close();
+  toast(saved ? '已更新這台裝置的名單' : '瀏覽器限制儲存，名單僅套用到本次頁面');
+};
+function makePage(roster) {
+  const safeTeam = JSON.stringify(roster).replaceAll('<','\\u003c');
+  const template = new DOMParser().parseFromString(initialHTML,'text/html');
+  template.getElementById('teamData').textContent = safeTeam;
+  return '<!doctype html>\n' + template.documentElement.outerHTML;
+}
+byId('export').onclick = () => {
+  if ((nameField.value.trim() || editing) && !applyMember()) return;
+  const file = new Blob([makePage(working)], {type:'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'index.html';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),60000);
+};
+for (const kind of kinds) paint(kind);
+</script>
+</body>
+</html>
