@@ -253,7 +253,7 @@ details p { font-size: .91rem; }
   <button class="wide primary" id="clearAll">清除並重填</button>
   <button class="wide secondary close">繼續編輯</button>
 </dialog>
-<script id="teamData" type="application/json">{"designers":["Tim","Raina","小M","點點","Ona（歐娜）"],"assistants":["教練"]}</script>
+<script id="teamData" type="application/json">{"designers":["Tim（晨恩）","Raina（點點）","小M","Ona（歐娜）"],"assistants":["教練"]}</script>
 <script>
 'use strict';
 
@@ -264,12 +264,20 @@ const storageKey = 'xixi-review-team-v1';
 const roleNames = {designers: '設計師', assistants: '助理', services: '服務'};
 const clean = name => name.normalize('NFC').trim().replace(/\s+/g,' ');
 const canonical = name => clean(name).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+const designerAliases = new Map();
+const designerLabels = new Map();
+const reviewNames = new Map();
+for (const [name, nickname] of [['Tim','晨恩'],['Raina','點點'],['Ona','歐娜']]) {
+  const label = name + '（' + nickname + '）';
+  const key = canonical(name);
+  designerAliases.set(canonical(nickname),key);
+  designerAliases.set(canonical(label),key);
+  designerLabels.set(key,label);
+  reviewNames.set(label,name);
+}
 function memberKey(kind, name) {
   const key = canonical(name);
-  if (kind !== 'designers') return key;
-  if (key === '晨恩' || key === 'tim(晨恩)') return 'tim';
-  if (key === '歐娜' || key === 'ona(歐娜)') return 'ona';
-  return key;
+  return kind === 'designers' ? designerAliases.get(key) ?? key : key;
 }
 const serviceWords = {
   '剪髮': ['剪頭髮','剪了頭髮','剪髮'],
@@ -494,17 +502,17 @@ function readTeam() {
       stored.team[role].every(n => typeof n === 'string' && n.trim() && n.length <= 28))) return defaultTeam;
     if (stored.base === JSON.stringify(defaultTeam)) return stored.team;
 
-    // Carry the shop's local edits forward from the roster that listed Tim twice.
-    const oldBase = {designers:['Tim','Raina','小M','點點','晨恩'],assistants:['教練']};
-    const newBase = {designers:['Tim','Raina','小M','點點','Ona（歐娜）'],assistants:['教練']};
-    if (stored.base === JSON.stringify(oldBase) && JSON.stringify(defaultTeam) === JSON.stringify(newBase)) {
-      const names = stored.team.designers.map(name => {
-        const key = memberKey('designers',name);
-        if (key === 'tim') return 'Tim';
-        if (key === 'ona') return 'Ona（歐娜）';
-        return name;
-      });
-      return {designers:[...new Set([...names,'Ona（歐娜）'])],assistants:stored.team.assistants};
+    // Merge both previous rosters while preserving local additions and removals.
+    const roster = designers => JSON.stringify({designers, assistants:['教練']});
+    const beforeOna = roster(['Tim','Raina','小M','點點','晨恩']);
+    const beforeMerge = roster(['Tim','Raina','小M','點點','Ona（歐娜）']);
+    const merged = roster(['Tim（晨恩）','Raina（點點）','小M','Ona（歐娜）']);
+    if (JSON.stringify(defaultTeam) === merged && [beforeOna,beforeMerge].includes(stored.base)) {
+      const names = new Set(stored.team.designers.map(name =>
+        designerLabels.get(memberKey('designers',name)) ?? name
+      ));
+      if (stored.base === beforeOna) names.add(designerLabels.get('ona'));
+      return {designers:[...names],assistants:stored.team.assistants};
     }
   } catch { /* Private browsing may block storage. */ }
   return defaultTeam;
@@ -531,7 +539,7 @@ function toast(message) {
 function getData() {
   const {designers, assistants, services, feelings} = selected;
   const [name = ''] = designers;
-  const designer = name === 'Ona（歐娜）' ? 'Ona' : name;
+  const designer = reviewNames.get(name) ?? name;
   return {designer, assistants:[...assistants], services:[...services], feelings:[...feelings], note:detail.value};
 }
 function updateCount() {
